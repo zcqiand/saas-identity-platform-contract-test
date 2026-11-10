@@ -1,4 +1,4 @@
-# PLAN — SaaS 身份平台契约一致性验证仓
+# PLAN — SaaS 多租户多应用身份平台契约一致性验证仓
 
 > 待办与迭代方向。详细上下文见 `.state/session.json` 与 `docs/adr/`。
 
