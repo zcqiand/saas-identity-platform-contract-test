@@ -3,4 +3,8 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+- feat(REQ-2026-038) 同批同步 + 历史遗漏补提交：
+  - **I42/I43 邀请比对收窄**（2026-12-02 人裁 A，依据=nextjs 邀请链本仓退役 2026-11-04 人裁）：`tenant-members-write-2.test.ts` I42/I43 收窄 targets 去 nextjs（nextjs 退役邀请链，改「搜索选人直建」——admin/users 模糊搜索 + POST members 复用）；function-tree/flow/design 三 docs 同批注记（tree-change 提案两轮，sha ea39b2dd/46afd0fa）。shared tsp invitations op 退役**挂账另批**走人批正门（ADR-0029）。
+  - **历史遗漏补提交**（批 16/18，2026-11-05）：`tests/admin-users-search.test.ts`、`tests/tenant-members-relink.test.ts`——nextjs 侧批 16/18 CHANGELOG 声称「CT 同 commit 同步/已随本批提交」但 CT 仓从未入库（untracked 实况），本批补提交。与 nextjs REQ-2026-038 提交同批收口。
+  - **批16/18 比对面收窄 + 树行补登**（2026-12-02，I42 收窄同款先例）：live 全量实证两文件 12 用例红于 aspnetcore/springboot/rails（批16/18 语义落地仓=nextjs，其余后端未实现=既定欠账）——`M96.F02.I78`（GET /admin/users 多方比对）/`M96.F02.I79`（POST members 重建即复用）两树行 tree-change 正门补登（token sha 18b9630b）；两文件标题换真 ID（上批 admin-users 临时凑的 M01.F05.I01 树里不存在=挂错号，一并正名）；比对面收窄 filter=已落地仓——**springboot 同批实装批16/18 两语义**（其仓 feat M00.F02.I02/M01.F05.I01，TDD 红证据在案），比对面=nextjs+springboot（floor≥2 达标）；「同步其他仓」批落地后移除 filter 自动扩回。
 - chore(rename): 系统显示名统一（suite 全家族批）——「实验室管理系统」→「建筑工程实验室管理系统」；「身份平台」名称位（标题/品牌/包描述/UI 标签）→「SaaS 多租户多应用身份平台」，行文短称保留。同批兄弟仓同节奏提交。

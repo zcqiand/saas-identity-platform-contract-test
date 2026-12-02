@@ -1,16 +1,22 @@
 {
   "schema": 1,
   "approved": false,
-  "base_sha": "9c68386ab01e6960",
-  "summary": "Task 3 spec §1 三级定义统一（表头说明文字重写，无 ID 变更）",
+  "base_sha": "8feace607b089969",
+  "summary": "批16/18 比对面随 springboot 落地扩回（【重提-措辞更新】I78/I79 落地仓面更新，REQ-2026-038 收官批）：springboot 同批实装批16/18 两语义（feat M00.F02.I02 / M01.F05.I01），比对面=nextjs+springboot（floor≥2 达标）；aspnetcore/rails 欠账在册，「同步其他仓」批落地后移除 filter 继续扩回。",
   "changes": [
     {
-      "id": "M01",
+      "id": "M96.F02.I78",
       "action": "变更",
-      "name": "三级表头说明文字重写",
-      "reason": "spec §1 三级定义统一（与 ID 集合无关，apply 阶段走正则替换）"
+      "name": "`GET /admin/users` 多方比对",
+      "reason": "批 18（2026-11-05 人裁「搜索选人」）：query=contains 模糊搜索 → 200 Page<SysUser>（items 无 password 字段）+ POST members 命中既有用户无 password → 201 复用 / 无命中 → 400；shared tsp 2026-12-02 契约补登（f847c28）后补入 CT。落地仓=nextjs + springboot（2026-12-02 同批实装，TDD 红证据在案）；aspnetcore/rails 未同步（欠账在册），比对面收窄为已落地仓——「同步其他仓」批落地后移除 filter 继续扩回（I42 收窄同款先例）"
+    },
+    {
+      "id": "M96.F02.I79",
+      "action": "变更",
+      "name": "`POST /tenants/{t}/members` 重建即复用语义比对",
+      "reason": "批 16（2026-11-05 人工测试反馈 + 人裁）：①移除后重加同 username → 201 且 user id 不变（复用不重建）②在册重复 POST 同 username → 409 ALREADY_MEMBER 不 500。落地仓=nextjs + springboot（2026-12-02 同批实装）；aspnetcore/rails 未同步（欠账在册），比对面收窄同 I78。"
     }
   ],
   "sync_files": [],
-  "applied_at": "2026-09-06T01:13:42+0800"
+  "applied_at": "2026-12-02T23:56:42+0800"
 }

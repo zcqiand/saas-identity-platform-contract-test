@@ -53,8 +53,8 @@
 | M96.F02.I39 | — | `PATCH /api/v1/tenants/{t}/users/{u}` | `users` (updatedAt) | — | REQ-2026-008 §2 AC-1 | 已上线 |
 | M96.F02.I40 | — | `PUT /api/v1/tenants/{t}/users/{u}/roles` | `tenant_memberships` (authoritative) | — | REQ-2026-008 §2 AC-1 | 已上线 |
 | M96.F02.I41 | — | `PATCH /api/v1/tenants/{t}/users/{u}/status` | `users.status` (往返还原) | — | REQ-2026-008 §2 AC-1 | 已上线 |
-| M96.F02.I42 | — | `POST /api/v1/tenants/{t}/users/invitations` | `users` (status=invited) | — | REQ-2026-008 §2 AC-1 | 已上线 |
-| M96.F02.I43 | — | `DELETE /api/v1/tenants/{t}/users/{u}` | `users` (硬删；幂等 404) | — | REQ-2026-008 §2 AC-1 | 已上线 |
+| M96.F02.I42 | — | `POST /api/v1/tenants/{t}/users/invitations` | `users` (status=invited) | — | REQ-2026-008 §2 AC-1（比对去 nextjs：邀请链 2026-11-04 人裁退役） | 已上线 |
+| M96.F02.I43 | — | `DELETE /api/v1/tenants/{t}/users/{u}` | `users` (硬删；幂等 404) | — | REQ-2026-008 §2 AC-1（随 I42 去 nextjs） | 已上线 |
 | M96.F02.I44 | — | `GET /api/v1/admin/apps` | `apps` | — | REQ-2026-008 §2 AC-1 | 已上线 |
 | M96.F02.I45 | — | `POST /api/v1/admin/apps` | `apps` | — | REQ-2026-008 §2 AC-1 | 已上线 |
 | M96.F02.I46 | — | `GET /api/v1/admin/apps/{appId}` | `apps` | — | REQ-2026-008 §2 AC-1 | 已上线 |

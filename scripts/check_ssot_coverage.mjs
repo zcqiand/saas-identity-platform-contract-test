@@ -193,18 +193,20 @@ function parseTests(testsDir) {
     // 2. describe.skipIf 标题 = 端点的「声明处」。两种形式：
     //    Type 1: M96.F02.I04 GET /api/v1/me 四方比对  （method+path 字面）
     //    Type 2: M96.F02.I03 ${PATH} 四方比对         （仅 path 通过 const 引用，method 缺省 GET）
+    //    「四方比对」是跨后端比对的家族行话，不再严格四方：比对面可收窄
+    //   （如 REQ-2026-038 起 I42/I43 去 nextjs，标题作「多方比对」）——两形都认。
     const titleRe = /describe\.skipIf\([^)]*\)\s*\(\s*[`'"]([^`'"]+)[`'"]/g;
     while ((m = titleRe.exec(content)) !== null) {
       const title = m[1];
       const t1 = title.match(
-        /^(?:M\d+\.F\d+\.I\d+|M96\.F\d+\.I\d+)\s+(GET|POST|PUT|PATCH|DELETE)\s+(\S+)\s+四方比对\s*$/,
+        /^(?:M\d+\.F\d+\.I\d+|M96\.F\d+\.I\d+)\s+(GET|POST|PUT|PATCH|DELETE)\s+(\S+)\s+(?:四方|多方)比对\s*$/,
       );
       if (t1) {
         out.push({ method: t1[1], path: t1[2] });
         continue;
       }
       const t2 = title.match(
-        /^(?:M\d+\.F\d+\.I\d+|M96\.F\d+\.I\d+)\s+\$\{(\w+)\}\s+四方比对\s*$/,
+        /^(?:M\d+\.F\d+\.I\d+|M96\.F\d+\.I\d+)\s+\$\{(\w+)\}\s+(?:四方|多方)比对\s*$/,
       );
       if (t2) {
         const resolved = constMap[t2[1]];

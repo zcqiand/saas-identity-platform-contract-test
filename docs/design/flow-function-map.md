@@ -73,8 +73,8 @@ flowchart TD
 | M96.F02.I39 | users 写端点四方比对（PATCH /tenants/{t}/users/{u}）。自建行改 displayName，harness 自闭环。 |
 | M96.F02.I40 | users 写端点四方比对（PUT /tenants/{t}/users/{u}/roles）。authoritative 在 memberships，GET 复核，harness 自闭环。 |
 | M96.F02.I41 | users 写端点四方比对（PATCH /tenants/{t}/users/{u}/status）。active↔suspended 往还原，harness 自闭环。 |
-| M96.F02.I42 | users 写端点四方比对（POST /tenants/{t}/users/invitations）。status=invited 契约面（与 I19 的 active 分工），harness 自闭环。 |
-| M96.F02.I43 | users 写端点四方比对（DELETE /tenants/{t}/users/{u}）。删 I42 邀请行 + 幂等，harness 自闭环。 |
+| M96.F02.I42 | users 写端点多方比对（POST /tenants/{t}/users/invitations）。status=invited 契约面（与 I19 的 active 分工），harness 自闭环。比对收窄 targets 去 nextjs（nextjs 邀请链本仓退役，2026-11-04 人裁）。 |
+| M96.F02.I43 | users 写端点多方比对（DELETE /tenants/{t}/users/{u}）。删 I42 邀请行 + 幂等，harness 自闭环。随 I42 收窄。 |
 | M96.F02.I44 | admin-apps 读端点四方比对（GET /admin/apps）。分页 shape，msw 不共库 drop items/total，harness 自闭环。 |
 | M96.F02.I45 | admin-apps 写端点四方比对（POST /admin/apps）。唯一化 code，harness 自闭环。 |
 | M96.F02.I46 | admin-apps 读端点四方比对（GET /admin/apps/{appId}）。含 404 全等，harness 自闭环。 |

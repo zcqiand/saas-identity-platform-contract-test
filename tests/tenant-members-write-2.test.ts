@@ -11,7 +11,8 @@
 //      断言后还原为 [acmeAdmin]（alice 是 seed 行，不留给后续读测试脏数据）。
 // I41 PATCH /users/{u}/status：active → suspended → active 往返，终态还原 active。
 // I42 POST /users/invitations：邀请新 email → 200/201 + status=invited 的 user 行；
-//      teardown DELETE 兜底。
+//      teardown DELETE 兜底。nextjs 邀请链本仓退役（2026-11-04 人裁），I42/I43
+//      收窄为三后端比对（shared 契约退役挂账另批）。
 // I43 DELETE /users/{u}：对 I42 的邀请行物理删 → 200/204 + 幂等（重复 → 404）。
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -183,11 +184,16 @@ describe.skipIf(!live)("M96.F02.I41 PATCH /tenants/{t}/members/{u}/status 四方
   }
 });
 
-describe.skipIf(!live)("M96.F02.I42 POST /tenants/{t}/members/invitations 四方比对", () => {
+describe.skipIf(!live)("M96.F02.I42 POST /tenants/{t}/members/invitations 多方比对", () => {
+  // nextjs 邀请链本仓退役（2026-11-04 人裁，M00.F02.I06/I07 已废弃，范围=仅本仓；
+  // 改「搜索选人直建」——admin/users 模糊搜索 + POST members 复用），invitations
+  // 路由已删。本 describe 收窄为三后端比对；shared tsp 契约的 invitations op 退役
+  // 挂账另批走人批正门（ADR-0029：消费仓禁单方面动 shared 契约）。
+  const invitationTargets = targets.filter((t) => t.name !== "nextjs");
   /** 各 target 邀请出的 user id（I43 删除用）。 */
   const invited: Map<string, string> = new Map();
 
-  for (const target of targets) {
+  for (const target of invitationTargets) {
     it(`M96.F02.I42 ${target.name} 邀请 → 200/201 + status=invited`, async () => {
       const email = `${uniqueName("invite")}@contract-test.io`;
       const r = await probeRequest(target, {
@@ -224,9 +230,9 @@ describe.skipIf(!live)("M96.F02.I42 POST /tenants/{t}/members/invitations 四方
     }, 30_000);
   }
 
-  describe.skipIf(!live)("M96.F02.I43 DELETE /tenants/{t}/members/{u} 四方比对", () => {
+  describe.skipIf(!live)("M96.F02.I43 DELETE /tenants/{t}/members/{u} 多方比对", () => {
     it("I42 的邀请行删除 → 200/204 + 重复删 → 404（幂等）", async () => {
-      for (const target of targets) {
+      for (const target of invitationTargets) {
         const userId = invited.get(target.name);
         if (!userId) throw new Error(`${target.name} I42 未邀请 user，跳过 I43`);
         const first = await probeRequest(target, { method: "DELETE", path: `${USER_BASE}/${userId}` });

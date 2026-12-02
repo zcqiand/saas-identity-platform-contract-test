@@ -112,8 +112,8 @@
 | M96.F02.I39 | `PATCH /tenants/{t}/users/{u}` 四方比对 | 接口 | 前端+后端 | 改 email（契约 UpdateSysUserRequest={email?,mobile?}；5.80 测试债清理：displayName 系契约外字段且三前端无真消费）→ 200 + updatedAt；不存在 id → 404 全等；M01.F01.I04 跨后端覆盖 | 已上线 |
 | M96.F02.I40 | `PUT /tenants/{t}/users/{u}/roles` 四方比对 | 接口 | 前端+后端 | 设 roleIds（seed acmeMember）→ 200 + GET 复核（authoritative 在 memberships）；M01.F02.I01 跨后端覆盖 | 已上线 |
 | M96.F02.I41 | `PATCH /tenants/{t}/users/{u}/status` 四方比对 | 接口 | 前端+后端 | active → suspended → active 往返，终态还原 active；M01.F02.I03 跨后端覆盖 | 已上线 |
-| M96.F02.I42 | `POST /tenants/{t}/users/invitations` 四方比对 | 接口 | 前端+后端 | 邀请 email → 200/201 + 嵌套 TenantMemberView，user.status=invited；id 供 I43 删除；M01.F02.I02 跨后端覆盖 | 已上线 |
-| M96.F02.I43 | `DELETE /tenants/{t}/users/{u}` 四方比对 | 接口 | 前端+后端 | 删 I42 邀请行 → 200/204 + 幂等（重复 → 404）；M01.F01.I05 跨后端覆盖 | 已上线 |
+| M96.F02.I42 | `POST /tenants/{t}/users/invitations` 多方比对 | 接口 | 前端+后端 | 邀请 email → 200/201 + 嵌套 TenantMemberView，user.status=invited；id 供 I43 删除；M01.F02.I02 跨后端覆盖。nextjs 邀请链本仓退役（2026-11-04 人裁，M00.F02.I06/I07 已废弃），比对收窄 targets 去 nextjs；shared 契约退役挂账另批 | 已上线 |
+| M96.F02.I43 | `DELETE /tenants/{t}/users/{u}` 多方比对 | 接口 | 前端+后端 | 删 I42 邀请行 → 200/204 + 幂等（重复 → 404）；M01.F01.I05 跨后端覆盖。随 I42 收窄（nextjs 退役邀请链） | 已上线 |
 | M96.F02.I44 | `GET /admin/apps` 四方比对 | 接口 | 前端+后端 | 平台 app 列表分页 shape（msw 不共库 → drop items/total）；M07.F01.I01 跨后端覆盖 | 已上线 |
 | M96.F02.I45 | `POST /admin/apps` 四方比对 | 接口 | 前端+后端 | 创 app（code/name/clientId/redirectUris 必填）→ 200/201；id 入 ctx 供 I46–I49；M07.F01.I02 跨后端覆盖 | 已上线 |
 | M96.F02.I46 | `GET /admin/apps/{appId}` 四方比对 | 接口 | 前端+后端 | 取自建 app → 200；不存在 id → 404 全等；M07.F01.I03 跨后端覆盖 | 已上线 |
@@ -148,6 +148,8 @@
 | M96.F02.I75 | `POST /tenants/{t}/applications` 四方比对 | 接口 | 前端+后端 | 订阅 application 返回 200/201 + 字段齐全；B.2 补覆盖（同上补登）；M00.F05.I02 跨后端覆盖 | 已上线 |
 | M96.F02.I76 | `PATCH /tenants/{t}/applications/{clientId}` 四方比对 | 接口 | 前端+后端 | 改 status → 200 + updatedAt 必填；B.2 补覆盖（同上补登）；M00.F05.I03 跨后端覆盖 | 已上线 |
 | M96.F02.I77 | `DELETE /tenants/{t}/applications/{clientId}` 四方比对 | 接口 | 前端+后端 | 删除 → 204/200 + 幂等（重复 → 404）；B.2 补覆盖（同上补登）；M00.F05.I04 跨后端覆盖 | 已上线 |
+| M96.F02.I78 | `GET /admin/users` 多方比对 | 接口 | 前端+后端 | 批 18（2026-11-05 人裁「搜索选人」）：query=contains 模糊搜索 → 200 Page<SysUser>（items 无 password 字段）+ POST members 命中既有用户无 password → 201 复用 / 无命中 → 400；shared tsp 2026-12-02 契约补登（f847c28）后补入 CT。落地仓=nextjs + springboot（2026-12-02 同批实装，TDD 红证据在案）；aspnetcore/rails 未同步（欠账在册），比对面收窄为已落地仓——「同步其他仓」批落地后移除过滤继续扩回（I42 收窄同款先例） | 已上线 |
+| M96.F02.I79 | `POST /tenants/{t}/members` 重建即复用语义比对 | 接口 | 前端+后端 | 批 16（2026-11-05 人工测试反馈 + 人裁）：sys_user 全局唯一、DELETE 成员只摘 tenant_member——①移除后重加同 username → 201 且 user id 不变（复用不重建）②在册重复 POST 同 username → 409 ALREADY_MEMBER 不 500。落地仓=nextjs + springboot（2026-12-02 同批实装）；aspnetcore/rails 未同步（欠账在册），比对面收窄同 I78 | 已上线 |
 
 ### M96.F03 目标声明与可达性
 

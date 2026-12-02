@@ -4,15 +4,17 @@
   "functions": {
     "modules": 2,
     "features": 4,
-    "items": 85
+    "items": 87
   },
-  "warnings_total": 12,
+  "warnings_total": 16,
   "warnings": {
     "已上线但无设计映射": [
       "M96.F02.I74",
       "M96.F02.I75",
       "M96.F02.I76",
       "M96.F02.I77",
+      "M96.F02.I78",
+      "M96.F02.I79",
       "M96.F03.I03"
     ],
     "已上线但无测试引用": [
@@ -24,6 +26,8 @@
       "M96.F02.I75",
       "M96.F02.I76",
       "M96.F02.I77",
+      "M96.F02.I78",
+      "M96.F02.I79",
       "M96.F03.I03"
     ]
   },
@@ -770,7 +774,7 @@
       "entry": []
     },
     "M96.F02.I42": {
-      "name": "`POST /tenants/{t}/users/invitations` 四方比对",
+      "name": "`POST /tenants/{t}/users/invitations` 多方比对",
       "status": "已上线",
       "type": "接口",
       "requirements": [],
@@ -779,16 +783,15 @@
         "docs\\design\\design-function-map.md"
       ],
       "tests": [
-        "M96.F02.I42 POST /tenants/{t}/members/invitations 四方比对 > M96.F02.I42 aspnetcore 邀请 → 200/201 + status=invited",
-        "M96.F02.I42 POST /tenants/{t}/members/invitations 四方比对 > M96.F02.I42 nextjs 邀请 → 200/201 + status=invited",
-        "M96.F02.I42 POST /tenants/{t}/members/invitations 四方比对 > M96.F02.I42 rails 邀请 → 200/201 + status=invited",
-        "M96.F02.I42 POST /tenants/{t}/members/invitations 四方比对 > M96.F02.I42 springboot 邀请 → 200/201 + status=invited",
-        "M96.F02.I42 POST /tenants/{t}/members/invitations 四方比对 > M96.F02.I43 DELETE /tenants/{t}/members/{u} 四方比对 > I42 的邀请行删除 → 200/204 + 重复删 → 404（幂等）"
+        "M96.F02.I42 POST /tenants/{t}/members/invitations 多方比对 > M96.F02.I42 aspnetcore 邀请 → 200/201 + status=invited",
+        "M96.F02.I42 POST /tenants/{t}/members/invitations 多方比对 > M96.F02.I42 rails 邀请 → 200/201 + status=invited",
+        "M96.F02.I42 POST /tenants/{t}/members/invitations 多方比对 > M96.F02.I42 springboot 邀请 → 200/201 + status=invited",
+        "M96.F02.I42 POST /tenants/{t}/members/invitations 多方比对 > M96.F02.I43 DELETE /tenants/{t}/members/{u} 多方比对 > I42 的邀请行删除 → 200/204 + 重复删 → 404（幂等）"
       ],
       "entry": []
     },
     "M96.F02.I43": {
-      "name": "`DELETE /tenants/{t}/users/{u}` 四方比对",
+      "name": "`DELETE /tenants/{t}/users/{u}` 多方比对",
       "status": "已上线",
       "type": "接口",
       "requirements": [],
@@ -797,7 +800,7 @@
         "docs\\design\\design-function-map.md"
       ],
       "tests": [
-        "M96.F02.I42 POST /tenants/{t}/members/invitations 四方比对 > M96.F02.I43 DELETE /tenants/{t}/members/{u} 四方比对 > I42 的邀请行删除 → 200/204 + 重复删 → 404（幂等）"
+        "M96.F02.I42 POST /tenants/{t}/members/invitations 多方比对 > M96.F02.I43 DELETE /tenants/{t}/members/{u} 多方比对 > I42 的邀请行删除 → 200/204 + 重复删 → 404（幂等）"
       ],
       "entry": []
     },
@@ -1292,6 +1295,36 @@
       "designs": [],
       "tests": [
         "M96.F02.I77 DELETE /tenants/{tenantId}/applications/{clientId} 四方比对 > I75 的 application 删除 → 204/200 + 重复删 → 404（幂等）"
+      ],
+      "entry": []
+    },
+    "M96.F02.I78": {
+      "name": "`GET /admin/users` 多方比对",
+      "status": "已上线",
+      "type": "接口",
+      "requirements": [],
+      "flows": [],
+      "designs": [],
+      "tests": [
+        "M96.F02.I78 GET /api/v1/admin/users 多方比对 > nextjs query 模糊命中自建用户 → 200 Page<SysUser>，items 无 password 字段",
+        "M96.F02.I78 GET /api/v1/admin/users 多方比对 > nextjs 命中既有用户无 password → 201 复用；无命中无 password → 400",
+        "M96.F02.I78 GET /api/v1/admin/users 多方比对 > springboot query 模糊命中自建用户 → 200 Page<SysUser>，items 无 password 字段",
+        "M96.F02.I78 GET /api/v1/admin/users 多方比对 > springboot 命中既有用户无 password → 201 复用；无命中无 password → 400"
+      ],
+      "entry": []
+    },
+    "M96.F02.I79": {
+      "name": "`POST /tenants/{t}/members` 重建即复用语义比对",
+      "status": "已上线",
+      "type": "接口",
+      "requirements": [],
+      "flows": [],
+      "designs": [],
+      "tests": [
+        "M96.F02.I79 POST /tenants/{t}/members 重建即复用（2026-11-05 人裁） > nextjs 在册成员重复 POST 同 username → 409 ALREADY_MEMBER（不 500）",
+        "M96.F02.I79 POST /tenants/{t}/members 重建即复用（2026-11-05 人裁） > nextjs 移除成员后重加同名用户 → 201 且 user id 不变（复用不重建）",
+        "M96.F02.I79 POST /tenants/{t}/members 重建即复用（2026-11-05 人裁） > springboot 在册成员重复 POST 同 username → 409 ALREADY_MEMBER（不 500）",
+        "M96.F02.I79 POST /tenants/{t}/members 重建即复用（2026-11-05 人裁） > springboot 移除成员后重加同名用户 → 201 且 user id 不变（复用不重建）"
       ],
       "entry": []
     },
