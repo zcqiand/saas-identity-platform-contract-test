@@ -1104,7 +1104,11 @@
         "docs\\design\\design-function-map.md"
       ],
       "tests": [
-        "M96.F02.I63 GET /admin/clients 显式分页回显 > ?page=1&pageSize=2 → 回显一致（page=1, pageSize=2）"
+        "M96.F02.I63 GET /admin/clients 显式分页回显 > ?page=1&pageSize=2 → 回显一致（page=1, pageSize=2）",
+        "M96.F02.I63 GET /admin/tenants 种子锚两态绝对断言 四方比对 > M96.F02.I63 aspnetcore 种子行状态绝对值：acme=active、initech=suspended",
+        "M96.F02.I63 GET /admin/tenants 种子锚两态绝对断言 四方比对 > M96.F02.I63 nextjs 种子行状态绝对值：acme=active、initech=suspended",
+        "M96.F02.I63 GET /admin/tenants 种子锚两态绝对断言 四方比对 > M96.F02.I63 rails 种子行状态绝对值：acme=active、initech=suspended",
+        "M96.F02.I63 GET /admin/tenants 种子锚两态绝对断言 四方比对 > M96.F02.I63 springboot 种子行状态绝对值：acme=active、initech=suspended"
       ],
       "entry": []
     },

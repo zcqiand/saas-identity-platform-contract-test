@@ -3,6 +3,7 @@
   "done": [
     "d7459e0：tests/admin-tenants.test.ts 新增 I63 种子锚两态绝对断言（acme=active / initech=suspended 逐 target，不走 compareBodies）——「一致地错也绿」盲区钉面；CT gate exit 0；live 双靶 CONTRACT_TARGETS=springboot,nextjs 15/15 含 I63 全绿",
     "红证裁定（在册）：后端修复波先于断言落盘，rails/nextjs dev 热重载即时吃修复，先红于未修后端不可复制——按 plan 预案以全仓修齐+重浇后 live 绿为条件；出红区 --force 人批",
+    "收官复验（人批三件落袋）：--force 出红区后，四靶 live trace 重生 256/256 全绿含 I63 全靶；CT 全门 L0-L5 exit 0。途中拔掉一根三天老伪影：5101 nextjs 陈旧进程指 saas_test 致比对假分歧（alice2@acme.io 定位），已杀+新起（saas_dev）——指纹入 memory contract-test-engineering-fingerprints；CT 写测试漏 sys_user 行（40+/轮）同批定性挂账（根修=teardown 补用户行删除）",
     "终审 fable 双 PASS 零 Critical/Important；Minor M1 deferred：I63 pageSize=100 首屏窗口×数据累积假红候选，另批改 tenantKey 精查或放大 pageSize"
   ],
   "next": "挂账：I63 分页假红候选另批；CT L2 私生端点/marker 陈旧预存红人批项在册；本批出红区 --force 人批（与人批三件合并问人）",
