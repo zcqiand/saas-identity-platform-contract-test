@@ -42,6 +42,7 @@ TypeScript + vitest + axios + tough-cookie jar（工作在 HTTP 层，不受 fet
 - suite 根目录跑 `python scripts/gate.py -p saas-identity-platform-contract-test`
 - live 比对（常态 2-way 人裁档）：`CONTRACT_TARGETS=springboot,<被测> npx vitest run`；
   全家族收敛是例外动作需显式升档，如 `CONTRACT_TARGETS=aspnetcore,springboot,nextjs,rails,fastapi npx vitest run`
+- live 档必带 `CONTRACT_CLEANUP_PG_URL`（真后端共库 DSN，fail-fast；globalSetup 清上轮探针 sys_user 漏账）
 
 ## 5. 指向别处
 

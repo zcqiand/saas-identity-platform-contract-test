@@ -19,6 +19,7 @@ import {
   formatDivergences,
 } from "../src/compare.js";
 import { probeRequest } from "../src/http.js";
+import { SEED } from "../src/seed.js";
 import { type Target, selectedTargets, TARGETS } from "../src/targets.js";
 import { uniqueName } from "../src/unique.js";
 import {
@@ -385,35 +386,40 @@ describe.skipIf(!live)(
 // 只查跨后端一致性——全家族一致地错照样绿（本批引信：nextjs 2=suspended 与
 // shared 灌库 initech=3 错位，四方同病共泳）。本块钉绝对真值：灌库契约
 // initech=停用 → 读侧 "suspended"、acme=启用 → "active"，逐 target。
+//
+// 2026-12-05 根修（分页假红候选收口）：原取 `?page=0&pageSize=100` 按 created_at
+// DESC——CT 租户累积逼近 100 时种子行翻出首屏假红（lab e2e「首屏窗口×数据累积」
+// 同族；机制红证=pageSize=2 四靶全红「缺种子 acme/initech 行」）。种子 UUID 是
+// 家族固定 fixture（src/seed.ts，V016 同源），改走 GET /admin/tenants/{id} 详情
+// op 精查——与列表窗口/排序彻底解耦，累积再多租户也不翻窗。
 describe.skipIf(!live)(
-  "M96.F02.I63 GET /admin/tenants 种子锚两态绝对断言 四方比对",
+  "M96.F02.I63 GET /admin/tenants/{id} 种子锚两态绝对断言 四方比对",
   () => {
     for (const target of targets) {
       it(`M96.F02.I63 ${target.name} 种子行状态绝对值：acme=active、initech=suspended`, async () => {
-        const r = await probeRequest(target, {
+        const acme = await probeRequest(target, {
           method: "GET",
-          path: `${BASE_PATH}?page=0&pageSize=100`,
+          path: `${BASE_PATH}/${SEED.tenants.acme}`,
         });
-        expect(r.status, `${target.name} list 期望 200 实得 ${r.status}`).toBe(
-          200,
-        );
-        const items =
-          (r.body as { items?: Array<{ tenantKey: string; status: string }> })
-            .items ?? [];
-        const acme = items.find((i) => i.tenantKey === "acme");
-        const initech = items.find((i) => i.tenantKey === "initech");
+        const initech = await probeRequest(target, {
+          method: "GET",
+          path: `${BASE_PATH}/${SEED.tenants.initech}`,
+        });
         expect(
-          acme,
-          `${target.name} 共库缺种子 acme 行（灌库契约漂移？）`,
-        ).toBeTruthy();
-        expect(initech, `${target.name} 共库缺种子 initech 行`).toBeTruthy();
+          acme.status,
+          `${target.name} acme 详情期望 200 实得 ${acme.status}`,
+        ).toBe(200);
         expect(
-          acme!.status,
-          `${target.name} acme 应 active 实得 ${acme!.status}（ADR-0057 两态正典）`,
+          initech.status,
+          `${target.name} initech 详情期望 200 实得 ${initech.status}`,
+        ).toBe(200);
+        expect(
+          (acme.body as { status: string }).status,
+          `${target.name} acme 应 active 实得 ${(acme.body as { status: string }).status}（ADR-0057 两态正典）`,
         ).toBe("active");
         expect(
-          initech!.status,
-          `${target.name} initech 应 suspended 实得 ${initech!.status}（ADR-0057 两态正典）`,
+          (initech.body as { status: string }).status,
+          `${target.name} initech 应 suspended 实得 ${(initech.body as { status: string }).status}（ADR-0057 两态正典）`,
         ).toBe("suspended");
       }, 30_000);
     }

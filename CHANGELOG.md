@@ -3,6 +3,30 @@
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [Unreleased]
+
+- fix(M96.F02.I63 分页假红候选收口 + sys_user 漏账根修，2026-12-05 批)：
+  两件批尾挂账同批清偿（引言均出自 ADR-0057 两态批终审/指纹）。
+  ① **I63 按 ID 精查**：原取 `?page=0&pageSize=100` 按 created_at DESC——CT 租户
+  累积逼近 100 时种子行翻出首屏假红（lab e2e「首屏窗口×数据累积」同族）。改走
+  `GET /admin/tenants/{id}` 详情 op（种子 UUID=家族固定 fixture，src/seed.ts 与
+  V016 同源）逐靶绝对断言——与列表窗口/排序彻底解耦。机制红证在案：pageSize=2
+  四靶 live 全红「缺种子 acme/initech 行」；修后四靶 live 23/23 绿。describe
+  标题端点锚同步换 `{id}` 形（I31/I62 已覆盖同端点，list 面由 I29/I60/I61 覆盖，
+  L2 覆盖数不变）。
+  ② **sys_user 漏账根修**：契约 `/admin/users` 只有 GET（平台用户永久语义，无
+  DELETE op）→ member DELETE 断不尽用户行，每轮 live 漏 40+（contract-test-user-*/
+  ct-*/invite-*/shape-user-*）。根修=globalSetup PG 直连清场（e2e 仓
+  E2E_DATABASE_URL 直连先例；比对面仍全黑盒 HTTP，本模块只做残留清理）：
+  新 `src/cleanup-user-rows.ts`（pg 依赖 + npmmirror），child→parent 序删
+  member_role→member→refresh_token→access_token→code→sys_user，事务包裹；
+  匹配=uniqueName 用户名前缀全集 + @contract-test.io/@x.io 邮箱域（比口头配方
+  「NOT IN 种子5人」保守，不误删非 CT 行）。新 env `CONTRACT_CLEANUP_PG_URL`
+  fail-fast 无兜底（live 档含真后端靶即必需；msw-only 档跳过；本机家族值
+  postgresql://postgres:postgres@127.0.0.1:54321/saas_dev）。端到端实证：
+  Run1 写测试 live 实漏 8 行 → Run2 globalSetup 清 8 行 + 报数，库面归 5 种子。
+  单测档 `tests/unit/cleanup-user-rows.unit.test.ts`（isCtProbeUser 钉面）；
+  全门 L0-L5 exit 0。
+  兄弟仓同步清单：无（本批纯 CT 测试基建，契约面/后端/前端零改动）。
 - fix(M96.F02.I63 种子锚两态绝对断言 2026-12-05 人裁，suite ADR-0057)：
   `admin-tenants.test.ts` 新增 I63 块——种子锚绝对真值逐 target 钉面
   （acme→active、initech→suspended）。背景：compareBodies 只查跨后端一致性，
