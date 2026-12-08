@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+- fix(ci.yml 补 CONTRACT_CLEANUP_PG_URL，2026-12-08)：vitest globalSetup live 档
+  fail-fast（「live 档含真后端靶但缺 CONTRACT_CLEANUP_PG_URL——不兜底」）随
+  sys_user 探针行清场根修批（ba841bf）上线，但 ci.yml 未同批灌键——run 47981878145
+  （ba841bf）与 48011697513（17c1c72）连续两红；本地门禁因手动 export 该键掩盖了
+  workflow 漏键。修复=job 级 env 补 `CONTRACT_CLEANUP_PG_URL: postgresql://saas:saas@localhost:5432/saas`
+  （与 service PG 同 DSN）。
+
 - test(oauth authorize scope 断言补面，2026-12-08 人裁③ 同批)：`oauth.test.ts`
   I26 describe 新增用例「缺/空 scope → 4xx 验证层拒绝」——shared
   AuthorizeCodeRequest.scope 改必填（@minLength(1)，0aa9bf7）后，缺/空 scope

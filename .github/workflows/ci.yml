@@ -50,6 +50,9 @@ jobs:
       JWT_TTL_SECONDS: "3600"
       TRACE_MAP: "1"
       CONTRACT_TARGETS: nextjs,aspnetcore,springboot
+      # sys_user 探针行清场 DSN（globalSetup live 档 fail-fast，2026-12-08：ba841bf
+      # 起缺键即红 run 47981878145——本地门禁手动 export 掩盖了 ci.yml 漏键）
+      CONTRACT_CLEANUP_PG_URL: postgresql://saas:saas@localhost:5432/saas
 
     steps:
       - uses: actions/checkout@v4
