@@ -127,6 +127,30 @@ describe.skipIf(!live)("M96.F02.I20 PUT /tenants/{t}/roles/{r}/menus 四方比�
   }, 60_000);
 });
 
+// 2026-12-08 人裁②：PUT 无效 menuId（UUID 形状合法但 sys_menu 无此行）→ 400。
+// nextjs 已修（显式存在性校验 → 400 MENU_NOT_FOUND，此前 FK 23503 裸 500，孤例）；
+// springboot GlobalExceptionHandler 本就把 DataIntegrityViolation 统一 400。
+// 其余后端（aspnetcore/rails/fastapi/go）行为未钉不入断言面，各自补齐 400 后再扩入。
+const invalidMenuTargets = targets.filter((t) =>
+  ["nextjs", "springboot"].includes(t.name),
+);
+describe.skipIf(!live)(
+  "M00.F04.I03 PUT 无效 menuId → 400（2026-12-08 人裁②）",
+  () => {
+    for (const target of invalidMenuTargets) {
+      it(`M00.F04.I03 ${target.name} 未知 menuId（UUID 合法、sys_menu 无行）→ 400`, async () => {
+        const r = await probeRequest(target, {
+          method: "PUT",
+          path: BASE_PATH,
+          body: { menuIds: ["00000000-0000-0000-0000-9ffffffffff9"] },
+        });
+        expect(r.status, `${target.name} 期望 400 实得 ${r.status}`).toBe(400);
+        // 400 = 校验拒绝未落写，grant 终态不受污染，无需还原
+      }, 60_000);
+    }
+  },
+);
+
 describe.skipIf(!live)("写端点 teardown — runCleanups", () => {
   afterAll(async () => {
     await runCleanups();

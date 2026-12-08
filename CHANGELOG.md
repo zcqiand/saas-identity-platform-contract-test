@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+- test(M00.F04.I03 PUT 无效 menuId → 400 断言补面，2026-12-08 人裁② 同批)：
+  `tenant-role-menus-write.test.ts` 新 describe 钉 nextjs 未知 menuId（UUID 形状合法、
+  sys_menu 无行）→ 400——被测端 nextjs 同日修复（FK 23503 裸 500 → 前置存在性校验
+  400 MENU_NOT_FOUND，见 nextjs CHANGELOG）。断言面收 nextjs+springboot（后者
+  GlobalExceptionHandler 天然 400，live 实证）；其余后端（aspnetcore/rails/fastapi/go）
+  行为未钉不入面，各自补齐后再扩入 targets。live 双靶 7/7 绿实测（CONTRACT_TARGETS=
+  nextjs,springboot + CONTRACT_CLEANUP_PG_URL=saas_dev；describe 双靶执行满足
+  live-floor ≥2 硬门）。400=校验拒绝未落写，grant 终态不受污染，无需还原。
+
 - fix(M96.F02.I63 分页假红候选收口 + sys_user 漏账根修，2026-12-05 批)：
   两件批尾挂账同批清偿（引言均出自 ADR-0057 两态批终审/指纹）。
   ① **I63 按 ID 精查**：原取 `?page=0&pageSize=100` 按 created_at DESC——CT 租户
