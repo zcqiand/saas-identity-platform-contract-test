@@ -12,8 +12,7 @@
   断言「同输出」——它回答「哪里不一致」，后端自己的单测回答「为什么」。
   不是后端单测搬家（各后端测的层不同），也不是 E2E（不开浏览器）。
 - **技术栈**：TypeScript（ESM）+ vitest ^2.1 + axios ^1.19 + tough-cookie +
-  axios-cookiejar-support；Node >= 20。另有 Python 侧 schemathesis 4.x 契约模糊测试
-  （`schemathesis/run.py`，非 npm 依赖）。
+  axios-cookiejar-support；Node >= 20。
 - **「同输出」的语义（CLAUDE.md 铁律）**：不是逐字节相同（UUID/时间戳/token 天生不同），
   判定 = **status 全等 + schema 校验 + `normalize()` 后全等**。
   `normalize` 的剔除清单本身是契约——它显式声明「前端不许依赖这些字段」。
@@ -40,7 +39,6 @@ flowchart LR
         SU["tests/*.test.ts\n67 个比对组"]
         FR["tests/fnReporter.ts\ntrace 上报"]
         L5["scripts/check_ssot_coverage.mjs\nL5 四节检查"]
-        ST["schemathesis/\n契约模糊测试"]
     end
 
     subgraph backends["被测后端（真 HTTP）"]
@@ -53,8 +51,7 @@ flowchart LR
 
     TSP --> OAS
     TSP -- "§1 forward 解析 .tsp" --> L5
-    OAS -- "§2 reverse + schemathesis" --> L5
-    OAS --> ST
+    OAS -- "§2 reverse" --> L5
     T --> SU
     SU --> H
     H --> B1 & B2 & B3
@@ -68,7 +65,7 @@ flowchart LR
 关键边界解读：
 
 1. 本仓**不直接消费 openapi.yaml 做断言**——vitest 断言是手写的（必填字段清单来自契约注释）；
-   openapi.yaml 只被 schemathesis 与 L5 §2 reverse 消费，SSOT forward 直接解析 `.tsp` 源文件。
+   openapi.yaml 只被 L5 §2 reverse 消费，SSOT forward 直接解析 `.tsp` 源文件。
 2. 三后端**共享同一个 PG**，所以 normalize 默认不剔 ID（UUID 本该相等，剔了丢信号）；
    只有比对集合含内存型后端（msw，已退役）时才传 `ID_KEYS`。
 3. `fnReporter` 是本仓对 suite harness 的**唯一出口**：把测试名里的功能 ID 写进
@@ -88,7 +85,6 @@ flowchart LR
 | trace 上报 | vitest 自定义 reporter：describe 链累积 ID → 命名空间过滤（`docs/functions/function-tree.md`）→ healthz 探活定 mode → 写 `.state/trace.json`（schema 1 + mode + contract_targets） | `tests/fnReporter.ts` |
 | 生命周期 | globalSetup：仅 `CONTRACT_TARGETS` 存在时清上次残留探针行（ADR-0018，进程级一次） | `tests/globalSetup.ts` |
 | L5 覆盖检查 | 四节：§1 forward（.tsp ↔ tests 标题 diff）；§2 reverse（三后端路由源码 ↔ openapi.yaml，抓私生端点）；§3 marker（五消费仓 `last-gen-shared.json` 的 api_synced_sha ↔ shared HEAD）；§4 sdk-warn（前端手写 axios 实例/路由表，WARN 不 FAIL） | `scripts/check_ssot_coverage.mjs` |
-| 模糊测试 | schemathesis 4.x 全 method 模糊；`hooks.py` 按契约 `x-fuzz: skip` 扩展跳过；`config.toml` 关内置检查只留三个一致性检查（not_a_server_error 常开） | `schemathesis/{run.py,hooks.py,config.toml}` |
 | 本机编排 | 一键起 3 后端 + healthcheck + live vitest + gate，模拟 ci.yml 核心步骤；终验脚本 `run-4way-final.sh` | `scripts/start-family.sh`、`run-4way-final.sh` |
 
 注：原 `package.json` 的 `gen:shared`/`build` 脚本指向不存在的 `scripts/gen-shared.ts`（遗留死入口），
@@ -138,7 +134,7 @@ sequenceDiagram
 
 - **对 shared 契约仓**（`../saas-identity-platform-shared`，相对路径兄弟仓）：
   - `.tsp` 端点全集——L5 §1 的比对基准（CLAUDE.md：本仓端点清单 = SSOT 全集，auto-derive，禁止手挑）
-  - `generated/openapi/openapi.yaml`——schemathesis 的输入 + L5 §2 reverse 基准
+  - `generated/openapi/openapi.yaml`——L5 §2 reverse 基准
   - `sql/migrations/V016__seed_family_fixtures.sql`——`src/seed.ts` 的唯一真源（镜像须逐字一致）
 - **对家族其他仓**：
   - 被测对象：`saas-identity-platform-{nextjs,aspnetcore,springboot,rails,fastapi}`（L5 §2 直接扫它们的路由源码，§3 读它们 `.state/last-gen-shared.json` marker）
@@ -162,7 +158,8 @@ sequenceDiagram
 - **部署方式**：本仓无 Dockerfile、无部署产物（待补充——仓内未见 deploy 脚本）。
   执行面三种：① suite 门禁 `python scripts/gate.py -p saas-identity-platform-contract-test`；
   ② 本机 live `bash scripts/start-family.sh`；③ CI `.github/workflows/ci.yml`。
-- 测试产物落 `.state/trace.json` 与 `schemathesis-report/`；均为 gitignore 的运行时状态。
+- 测试产物落 `.state/trace.json`；gitignore 的运行时状态。
+  （schemathesis 模糊测试设施已退役：2026-12-08 人裁——本案例中无产出，见仓 CHANGELOG。）
 
 ## 7. 质量门禁
 

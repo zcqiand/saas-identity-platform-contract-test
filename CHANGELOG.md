@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+- chore(移除 schemathesis 模糊测试设施，2026-12-08 人裁)：用户令「schemathesis 目前
+  在本案例中没有什么用，请从 contract-test 移除」——整体退役 `schemathesis/`
+  （run.py / config.toml / requirements.txt）与 `docs/conventions/schemathesis.md`；
+  package.json 删 `test:schemathesis` 脚本；.gitignore 删三段 schemathesis 条目；
+  ARCHITECTURE.md 随批（技术栈句 / 架构图 ST 节点与 OAS→ST 边 / 关键边界解读 /
+  组件表模糊测试行 / shared 依赖清单 / 测试产物行）。vitest 断言面零触碰——
+  本仓的「同输出」比对全在 `tests/`，schemathesis 从未进 L4 门与 CI
+  （stack.json trace_cmd = vitest；历史跑法纯手动 `npm run test:schemathesis`）。
+  本地 `.schemathesis/` 缓存与 `schemathesis-report/` 运行时产物一并清盘。
+  `docs/requirements/REQ-2026-011` 提及保留不动（历史批次记录）。
+  lab-management-system-contract-test 仓同款设施在册，是否同批退役待人裁。
+
 - fix(ci.yml 补 CONTRACT_CLEANUP_PG_URL，2026-12-08)：vitest globalSetup live 档
   fail-fast（「live 档含真后端靶但缺 CONTRACT_CLEANUP_PG_URL——不兜底」）随
   sys_user 探针行清场根修批（ba841bf）上线，但 ci.yml 未同批灌键——run 47981878145

@@ -7,8 +7,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "contract": "vitest run tests/me-tenants.test.ts",
-    "test:schemathesis": "python schemathesis/run.py"
+    "contract": "vitest run tests/me-tenants.test.ts"
   },
   "dependencies": {
     "axios": "^1.19.0",

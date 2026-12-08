@@ -18,16 +18,6 @@ generated/
 # start-family.sh 跑出来的 4 后端 + vitest runtime log: 本机调试临时产物
 .runtime-logs/
 
-# schemathesis 本地缓存（示例数据库，跑一次生成一次）
-.schemathesis/
-
-# schemathesis Python 运行时产物
-schemathesis/__pycache__/
-schemathesis/**/__pycache__/
-
-# schemathesis 报告目录（运行时产物，不入库）
-schemathesis-report/
-
 # 2026-10-04 env 泄漏纪律（2026-09-23 事故复盘）：本机密值不入库；.env.example/.env.test 等契约三件套不受影响
 .env
 .env.local
