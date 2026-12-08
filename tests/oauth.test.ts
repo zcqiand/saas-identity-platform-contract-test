@@ -145,6 +145,35 @@ describe.skipIf(!live)("M96.F02.I26 POST /oauth/authorize 四方比对", () => {
       ).toBe(400);
     }
   }, 60_000);
+
+  // 2026-12-08 人裁③：shared AuthorizeCodeRequest.scope 改必填（@minLength(1)）——
+  // 缺/空 scope 必须在验证层拒绝（不落 code 行）：nextjs zod min(1) 400 /
+  // aspnetcore [Required]+minLength 400 / springboot @NotNull+@Size 400 /
+  // rails·laravel 手工校验 400 / fastapi pydantic 语义 422
+  const expectedMissingScopeStatus = (t: Target): number => (t.name === "fastapi" ? 422 : 400);
+  it("缺/空 scope → 4xx 验证层拒绝（人裁③ scope 必填）", async () => {
+    for (const t of targets) {
+      const { scope: _drop, ...body } = OAUTH_BODY;
+      const r = await probeRequest(t, {
+        method: "POST",
+        path: "/api/v1/oauth/authorize",
+        body,
+      });
+      expect(
+        r.status,
+        `${t.name} 缺 scope 期望 ${expectedMissingScopeStatus(t)} 实得 ${r.status} body=${JSON.stringify(r.body).slice(0, 200)}`,
+      ).toBe(expectedMissingScopeStatus(t));
+      const blank = await probeRequest(t, {
+        method: "POST",
+        path: "/api/v1/oauth/authorize",
+        body: { ...OAUTH_BODY, scope: "" },
+      });
+      expect(
+        blank.status,
+        `${t.name} 空 scope 期望 ${expectedMissingScopeStatus(t)} 实得 ${blank.status} body=${JSON.stringify(blank.body).slice(0, 200)}`,
+      ).toBe(expectedMissingScopeStatus(t));
+    }
+  }, 60_000);
 });
 
 describe.skipIf(!live)("M96.F02.I27 POST /oauth/token 四方比对", () => {

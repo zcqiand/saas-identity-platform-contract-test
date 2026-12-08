@@ -4,6 +4,25 @@
 
 ## [Unreleased]
 
+- test(oauth authorize scope 断言补面，2026-12-08 人裁③ 同批)：`oauth.test.ts`
+  I26 describe 新增用例「缺/空 scope → 4xx 验证层拒绝」——shared
+  AuthorizeCodeRequest.scope 改必填（@minLength(1)，0aa9bf7）后，缺/空 scope
+  必须在验证层拒绝（不落 code 行）；期望码 per-target map：400 缺省（nextjs
+  zod min(1) / aspnetcore [Required]+minLength / springboot @NotNull+@Size /
+  rails·laravel 手工校验），fastapi=422（pydantic 语义）。随各后端回放落地
+  逐靶 live 实证（最终三靶 CONTRACT_TARGETS=nextjs,aspnetcore,springboot）。
+
+- test(invitations describe 随 shared op 退役整块删除，2026-12-08 人裁① 同批)：
+  shared 0aa9bf7 已移除 `inviteTenantUser`（POST /tenants/{t}/members/invitations，
+  全家族退役裁定）——本仓 `tenant-members-write-2.test.ts` I42 describe（含
+  invitationTargets filter、invited Map、registerCleanup teardown）整块删除；
+  原 I42/I43 的「收窄三后端比对 + shared 退役挂账另批」注记随之销账（挂账已还）。
+  DELETE 覆盖不丢：原嵌套 I43（端点 M00.F02.I05 仍在契约）改**自建行独立
+  describe**（ensureUser 建行 → DELETE 200/204 → 重复删 404/200/204 幂等 →
+  摘 ctx 兜底），不再依赖 invitations 产物。前批 I42/I43 收窄条目（2026-12-02
+  人裁 A）至此全额闭环。兄弟仓同步清单：shared（0aa9bf7 契约本体）/各后端回放
+  各自批次；本仓同批另见人裁② 断言补面条目。
+
 - test(M00.F04.I03 PUT 无效 menuId → 400 断言补面，2026-12-08 人裁② 同批)：
   `tenant-role-menus-write.test.ts` 新 describe 钉 nextjs 未知 menuId（UUID 形状合法、
   sys_menu 无行）→ 400——被测端 nextjs 同日修复（FK 23503 裸 500 → 前置存在性校验
