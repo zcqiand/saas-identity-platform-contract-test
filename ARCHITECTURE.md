@@ -77,8 +77,8 @@ flowchart LR
 | 模块/目录 | 职责 | 关键文件 |
 |---|---|---|
 | 归一化 | 「同输出」核心：剔 ALWAYS_VOLATILE（token/jti）+ TIMESTAMP_KEYS；key 排序、数组排序、null≡缺失、随机测试 tag 抹平；独立 `assertTimestampShape`（ISO 8601 + 年份 ∈ [1970,2100]） | `src/normalize.ts` |
-| 比对引擎 | 同请求打 N 后端，以第一个 probe 为基准（5.81 起 msw oracle 退役，三方互为对照）；status 全等 + `stable()` 后全等；只报第一处差异 | `src/compare.ts` |
-| 目标声明 | `TARGETS` 端口表（conventions §6 显式字面量，禁 env 兜底）；`selectedTargets()` 解析 `CONTRACT_TARGETS`，未设=空（只跑单测），名字不认识=抛错 | `src/targets.ts` |
+| 比对引擎 | 同请求打 N 后端，基准钉死 nextjs（2026-12-15 REQ-2026-046：oracle 按名选择，probe 集缺失即抛错）；status 全等 + `stable()` 后全等；只报第一处差异 | `src/compare.ts` |
+| 目标声明 | `TARGETS` 端口表（conventions §6 显式字面量，禁 env 兜底）；`selectedTargets()` 解析 `CONTRACT_TARGETS`，未设=空（只跑单测），名字不认识=抛错，声明缺基准 nextjs=抛错（REQ-2026-046） | `src/targets.ts` |
 | HTTP 探针 | axios + tough-cookie jar（HTTP 层，绕开 fetch 屏蔽 HttpOnly 的限制）；`maxRedirects:0` 手走 OAuth 302 链；timeout 30s；GET 超时重试一次（POST/PATCH 绝不重试）；`SEED_USER` 显式字面量 | `src/http.ts` |
 | 测试支撑 | seed UUID 镜像（`seed.ts`）、路径参数 fail-fast 替换（`path.ts`）、写端点唯一名（`unique.ts`，`performance.now()` 微秒 + 随机防同毫秒撞唯一约束）、teardown 注册表 child→parent 顺序（`teardown.ts`）、进程级 PG 探针清库走 HTTP DELETE 不直连（`cleanup-pg.ts`） | `src/{seed,path,unique,teardown,cleanup-pg}.ts` |
 | 端点套件 | 每端点一个文件：beforeAll `probeAll` → status/schema/required 字段/normalize 全等四段断言；写测试用 `uniqueName` + teardown | `tests/*.test.ts`（16 个） |
@@ -112,7 +112,7 @@ sequenceDiagram
         B-->>H: (status, body) → Probe
     end
     T->>C: compareAll(probes, targets)
-    C->>C: status 全等？（首 probe 为基准）
+    C->>C: status 全等？（基准钉死 nextjs，REQ-2026-046）
     C->>C: normalize + stable 后 body 全等？+ assertTimestampShape
     C-->>T: Divergence[]（只报第一处分叉）
     T-->>T: expect(divergences).toEqual([])
