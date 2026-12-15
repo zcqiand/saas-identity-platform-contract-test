@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+- feat(ct): 比对基准钉死 nextjs——oracle 按名选择+声明缺基准 fail-fast
+  （REQ-2026-046，2026-12-15 人裁；lab-management-system-contract-test 同 REQ
+  a6e2247 已先行落地，本仓为 saas 侧镜像）：`src/targets.ts` 新具名导出
+  `BASELINE_TARGET = "nextjs"`；`src/compare.ts` `compareStatuses`/`compareBodies`
+  oracle 从 probes[0] 改按名找基准（新私有 `pickBaseline`），缺失抛
+  「基准 nextjs 缺失」，throw 优先于 length<2 早退；`selectedTargets` 非 unit
+  模式声明缺 nextjs → `TargetError` fail-fast（readEnv 注入路径同样生效）。
+  既有 fixture「含内存 fixture 剔 ID」「ID 参与比对」probe 集补 nextjs 基准位
+  （断言不变）。前置核查：CONTRACT_TARGETS 全部声明面（stack.json
+  `aspnetcore,springboot,nextjs,rails` / ci.yml `nextjs,aspnetcore,springboot`）
+  均含 nextjs。本仓无 rules 通道，lab 侧 M06/M04 空转比对摘除轮无对应面。
+
 - chore(移除 schemathesis 模糊测试设施，2026-12-08 人裁)：用户令「schemathesis 目前
   在本案例中没有什么用，请从 contract-test 移除」——整体退役 `schemathesis/`
   （run.py / config.toml / requirements.txt）与 `docs/conventions/schemathesis.md`；

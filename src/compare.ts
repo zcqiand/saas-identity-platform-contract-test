@@ -2,9 +2,10 @@
 //
 // 不做 snapshot 逐字节比对：UUID / 时间戳 / token 天生不同，那个目标不可达（ADR-0015）。
 // 判定标准是「前端不可区分」：前端会因为什么走进不同分支，就比什么。
+// 2026-12-15（REQ-2026-046）：比对基准钉死 nextjs——oracle 按名选择，不再随声明序漂移。
 
 import { ID_KEYS, normalize, stable, assertTimestampShape, type TimestampShapeError } from "./normalize.js";
-import { type Target, needsIdDrop } from "./targets.js";
+import { BASELINE_TARGET, type Target, needsIdDrop } from "./targets.js";
 
 export interface Probe {
   readonly target: string;
@@ -22,33 +23,35 @@ function dropKeys(targets: readonly Target[]): readonly string[] {
   return needsIdDrop(targets) ? ID_KEYS : [];
 }
 
-/** M96.F02.I01 —— 前端的 catch 分支由状态码决定，状态码必须全等。 */
+/** M96.F02.I01 —— 前端的 catch 分支由状态码决定，状态码必须全等。比对基准钉死 nextjs。 */
 export function compareStatuses(probes: readonly Probe[]): Divergence[] {
+  const oracle = pickBaseline(probes);
   if (probes.length < 2) return [];
-  // 基准 = 第一个 probe（5.81：msw oracle 退役，三方真后端共库互为对照，谁先谁基准）。
-  const baseline = probes[0];
   return probes
-    .filter((p) => p.target !== baseline.target && p.status !== baseline.status)
+    .filter((p) => p.target !== oracle.target && p.status !== oracle.status)
     .map((p) => ({
       kind: "status" as const,
       target: p.target,
-      detail: `status ${p.status} ≠ ${baseline.target} 的 ${baseline.status}`,
+      detail: `status ${p.status} ≠ ${oracle.target} 的 ${oracle.status}`,
     }));
 }
 
-/** M96.F02.I02 —— 前端渲染由字段名/类型/必填决定，normalize 后必须全等。 */
+/**
+ * M96.F02.I02 —— 前端渲染由字段名/类型/必填决定，normalize 后必须全等。
+ * 比对基准钉死 nextjs（2026-12-15 人裁：oracle 按名选择，缺失即抛错）。
+ */
 export function compareBodies(
   probes: readonly Probe[],
   targets: readonly Target[],
   extraDrop: readonly string[] = [],
 ): Divergence[] {
+  const oracle = pickBaseline(probes);
   if (probes.length < 2) return [];
   const drop = [...dropKeys(targets), ...extraDrop];
-  const baseline = probes[0];
-  const want = stable(baseline.body, { drop });
+  const want = stable(oracle.body, { drop });
 
   const divergences: Divergence[] = probes
-    .filter((p) => p.target !== baseline.target)
+    .filter((p) => p.target !== oracle.target)
     .flatMap((p) => {
       const got = stable(p.body, { drop });
       if (got === want) return [];
@@ -56,7 +59,7 @@ export function compareBodies(
         {
           kind: "body" as const,
           target: p.target,
-          detail: firstDiff(want, got, baseline.target, p.target),
+          detail: firstDiff(want, got, oracle.target, p.target),
         },
       ];
     });
@@ -73,6 +76,21 @@ export function compareBodies(
     }
   }
   return divergences;
+}
+
+/**
+ * 比对基准按名选 nextjs（BASELINE_TARGET），缺失即抛错——
+ * throw 优先于 length<2 早退（2026-12-15 人裁，REQ-2026-046）。
+ */
+function pickBaseline(probes: readonly Probe[]): Probe {
+  const oracle = probes.find((p) => p.target === BASELINE_TARGET);
+  if (!oracle) {
+    throw new Error(
+      `基准 nextjs 缺失（probes: ${probes.map((p) => p.target).join(", ") || "(空)"})` +
+        `——比对基准已钉死 nextjs（2026-12-15 人裁）`,
+    );
+  }
+  return oracle;
 }
 
 /** 只报第一处差异 —— 一次修一个，比甩 200 行 diff 有用。 */

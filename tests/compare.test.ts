@@ -1,8 +1,15 @@
 // M96.F02 四方比对逻辑的单元覆盖 + M96.F03 目标声明。不需要后端在跑。
+// 2026-12-15（REQ-2026-046）：比对基准钉死 nextjs——oracle 按名选择，不再随声明序漂移。
 import { describe, expect, it } from "vitest";
 
 import { type Probe, compareAll, compareBodies, compareStatuses } from "../src/compare.js";
-import { type Target, TARGETS, TargetError, needsIdDrop, selectedTargets } from "../src/targets.js";
+import {
+  type Target,
+  TARGETS,
+  TargetError,
+  needsIdDrop,
+  selectedTargets,
+} from "../src/targets.js";
 
 const REAL = [TARGETS.aspnetcore, TARGETS.springboot];
 // 内存 fixture 目标（msw 退役后无真实实例，用字面量驱动 needsIdDrop 机器）。
@@ -53,19 +60,65 @@ describe("M96.F02.I02 normalize 后 body 全等", () => {
   });
 
   it("含内存 fixture 时剔 ID —— 它不共库（needsIdDrop 机器，msw 退役后由字面量驱动）", () => {
+    // 2026-12-15（REQ-2026-046）：基准钉死 nextjs——probe 集补 nextjs 基准位，断言不变。
     const probes = [
+      probe("nextjs", 200, [{ id: "baseline-id", status: "active" }]),
       probe("mem", 200, [{ id: "0000-user-alice", status: "active" }]),
       probe("aspnetcore", 200, [{ id: "3f8a1c22-0f1e-4b7a-9c31-1d2e3f4a5b6c", status: "active" }]),
     ];
-    expect(compareBodies(probes, [MEM_TARGET, TARGETS.aspnetcore])).toEqual([]);
+    expect(compareBodies(probes, [TARGETS.nextjs, MEM_TARGET, TARGETS.aspnetcore])).toEqual([]);
   });
 
   it("只比两个真后端时 ID 参与比对 —— 共库就该相等", () => {
+    // 2026-12-15（REQ-2026-046）：基准钉死 nextjs——probe 集补 nextjs 基准位，
+    // 断言不变（springboot id 与基准分叉 → 1 divergence）。
     const probes = [
+      probe("nextjs", 200, [{ id: "aaa", status: "active" }]),
       probe("aspnetcore", 200, [{ id: "aaa", status: "active" }]),
       probe("springboot", 200, [{ id: "bbb", status: "active" }]),
     ];
     expect(compareBodies(probes, REAL)).toHaveLength(1);
+  });
+});
+
+describe("M96.F02 比对基准钉死 nextjs（2026-12-15 人裁，REQ-2026-046）", () => {
+  it("oracle 钉死 nextjs：nextjs 不在声明序首位时基准不变", () => {
+    const probes = [
+      probe("aspnetcore", 500, [{ status: "suspended" }]),
+      probe("nextjs", 200, [{ status: "active" }]),
+    ];
+    // compareStatuses：报 aspnetcore vs nextjs（500 ≠ 200），不把 nextjs 当被比对象。
+    const statusOut = compareStatuses(probes);
+    expect(statusOut).toHaveLength(1);
+    expect(statusOut[0].target).toBe("aspnetcore");
+    expect(statusOut[0].detail).toContain("nextjs 的 200");
+    // compareBodies：同基准，body 不同报 aspnetcore。
+    const bodyOut = compareBodies(probes, REAL);
+    expect(bodyOut).toHaveLength(1);
+    expect(bodyOut[0].target).toBe("aspnetcore");
+    expect(bodyOut[0].detail).toContain("分叉");
+  });
+
+  it("probes 缺 nextjs → 抛错且消息含「基准 nextjs 缺失」（throw 优先于 length<2 早退）", () => {
+    const aspProbe = probe("aspnetcore", 200, []);
+    expect(() => compareStatuses([aspProbe])).toThrow(/基准 nextjs 缺失/);
+    expect(() => compareBodies([aspProbe], REAL)).toThrow(/基准 nextjs 缺失/);
+  });
+
+  it("单 probe 且是 nextjs → 基准在，早退仍返回空（既有语义不变）", () => {
+    expect(compareStatuses([probe("nextjs", 200, [])])).toEqual([]);
+    expect(compareBodies([probe("nextjs", 200, [])], REAL)).toEqual([]);
+  });
+
+  it("selectedTargets 声明缺基准 nextjs → 抛错（readEnv 注入，2026-12-15 人裁）", () => {
+    expect(() => selectedTargets(undefined, () => "aspnetcore,springboot")).toThrow(
+      /基准 nextjs 缺失/,
+    );
+    // 既有语义不变：含 nextjs 的声明照常通过（unit 模式 env 未设 → [] 的用例见上）。
+    expect(selectedTargets(undefined, () => "aspnetcore,nextjs").map((t) => t.name)).toEqual([
+      "aspnetcore",
+      "nextjs",
+    ]);
   });
 });
 

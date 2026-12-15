@@ -2,6 +2,7 @@
 //
 // 端口是 conventions §6 的显式字面量，不是 env 兜底（CLAUDE.md 硬规则：禁止 env 默认值兜底）。
 // 「打哪些目标」由 CONTRACT_TARGETS 显式声明；**声明了就必须可达**，连不上是红不是跳过。
+// 2026-12-15（REQ-2026-046）：比对基准钉死 nextjs——oracle 按名选择，不再随声明序漂移。
 
 export interface Target {
   readonly name: string;
@@ -9,6 +10,9 @@ export interface Target {
   /** true = 内存 fixture，不与三个真后端共库（ADR-0012）。比对时需额外剔 ID。 */
   readonly inMemory: boolean;
 }
+
+/** 比对基准目标（2026-12-15 人裁，REQ-2026-046）：oracle 按名钉死 nextjs。 */
+export const BASELINE_TARGET = "nextjs";
 
 /** conventions §6 端口表。改这里必须同步改 conventions。 */
 export const TARGETS: Readonly<Record<string, Target>> = {
@@ -28,6 +32,7 @@ export class TargetError extends Error {}
 /**
  * M96.F03.I02 —— 从 CONTRACT_TARGETS 读要打的目标。
  * 未设置返回空数组（只跑单元测试）；设置了但名字不认识 → 抛错，不静默忽略。
+ * 2026-12-15（REQ-2026-046）：声明缺基准 nextjs → 抛错（比对基准已钉死 nextjs）。
  *
  * readEnv 注入（Task 5.85 可测性重构）：默认参读 process.env.CONTRACT_TARGETS 的
  * 路径在 live 档结构性不可测（env 恒已声明），原实现只能 it.skipIf 隔离 → 撞
@@ -49,6 +54,12 @@ export function selectedTargets(
     throw new TargetError(
       `CONTRACT_TARGETS 里有不认识的目标: ${unknown.join(", ")}。` +
         `可选: ${Object.keys(TARGETS).join(", ")}`,
+    );
+  }
+  if (!names.includes(BASELINE_TARGET)) {
+    throw new TargetError(
+      `CONTRACT_TARGETS 声明缺基准：基准 nextjs 缺失（比对基准已钉死 nextjs，2026-12-15 人裁）` +
+        `—— 声明值: ${names.join(", ")}`,
     );
   }
   return names.map((n) => TARGETS[n]);
