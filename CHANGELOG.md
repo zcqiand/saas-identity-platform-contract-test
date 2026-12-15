@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- feat(ct): **靶面补 kotlin:5109/laravel:5110/django:5113 注册（2026-12-15，REQ-2026-046 baseline CI 前置批 Task 4）**：①`src/targets.ts` TARGETS 照现有条目完整形状（saas 条目带 `inMemory: false`）补 `kotlin`（X09 扩展槽，http://localhost:5109）、`laravel`（X10 扩展槽，http://localhost:5110）、`django`（X17 扩展槽，http://localhost:5113），端口引 families/saas.md 值表——仅注册声明面，CI job 声明 `CONTRACT_TARGETS` 含对应名字时才真打（本批不动 stack.json/ci.yml 声明面，行为零变化）；②`tests/compare.test.ts` 端口表断言扩「九个目标」（keys 排序清单 + `:5109`/`:5110`/`:5113` 断言）+ selectedTargets readEnv 注入新 3 例（`CONTRACT_TARGETS=nextjs,kotlin`/`nextjs,laravel`/`nextjs,django`，声明含基准 nextjs，断言返回 baseUrl 精确值 + inMemory=false）。验证链：TDD 红绿（红 4 例=kotlin/laravel/django unknown-name TargetError ×3 + 端口表清单缺名 ×1 → 实现 → 20/20 绿）+ 全套件单测 92 过/93 skip + tsc exit 0。兄弟仓同步清单：lab-management-system-contract-test（Task 3 同形状已先行落地 8b9d63b，各自端口值）。
 - feat(ct): 比对基准钉死 nextjs——oracle 按名选择+声明缺基准 fail-fast
   （REQ-2026-046，2026-12-15 人裁；lab-management-system-contract-test 同 REQ
   a6e2247 已先行落地，本仓为 saas 侧镜像）：`src/targets.ts` 新具名导出

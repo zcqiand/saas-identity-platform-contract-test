@@ -123,12 +123,27 @@ describe("M96.F02 比对基准钉死 nextjs（2026-12-15 人裁，REQ-2026-046�
 });
 
 describe("M96.F03.I01 目标端口声明", () => {
-  it("目标端口与 conventions §6 一致", () => {
+  it("九个目标端口与 conventions §6 一致（saas=5100 段；X07=fastapi 5107；X13=go 5111；X09=kotlin 5109；X10=laravel 5110；X17=django 5113，REQ-2026-046）", () => {
+    expect(Object.keys(TARGETS).sort()).toEqual([
+      "aspnetcore",
+      "django",
+      "fastapi",
+      "go",
+      "kotlin",
+      "laravel",
+      "nextjs",
+      "rails",
+      "springboot",
+    ]);
     expect(TARGETS.nextjs.baseUrl).toContain(":5101");
     expect(TARGETS.aspnetcore.baseUrl).toContain(":5104");
     expect(TARGETS.springboot.baseUrl).toContain(":5105");
     expect(TARGETS.rails.baseUrl).toContain(":5106");
     expect(TARGETS.fastapi.baseUrl).toContain(":5107");
+    expect(TARGETS.go.baseUrl).toContain(":5111");
+    expect(TARGETS.kotlin.baseUrl).toContain(":5109");
+    expect(TARGETS.laravel.baseUrl).toContain(":5110");
+    expect(TARGETS.django.baseUrl).toContain(":5113");
   });
 
   it("内存 fixture 目标触发剔 ID；三个真后端不剔", () => {
@@ -154,6 +169,29 @@ describe("M96.F03.I02 声明即必须可达", () => {
 
   it("声明了不认识的名字 → 抛错，不静默忽略", () => {
     expect(() => selectedTargets("nextjs,typo")).toThrow(TargetError);
+  });
+
+  // 2026-12-15（REQ-2026-046 baseline CI 前置批）：kotlin/laravel/django 注册后
+  // selectedTargets 可解析（readEnv 注入惯例；声明必须含基准 nextjs——Task 2 fail-fast）。
+  it("kotlin 注册后 selectedTargets 可解析（REQ-2026-046）", () => {
+    const out = selectedTargets(undefined, () => "nextjs,kotlin");
+    expect(out.map((t) => t.name)).toEqual(["nextjs", "kotlin"]);
+    expect(out[1].baseUrl).toBe("http://localhost:5109");
+    expect(out[1].inMemory).toBe(false);
+  });
+
+  it("laravel 注册后 selectedTargets 可解析（REQ-2026-046）", () => {
+    const out = selectedTargets(undefined, () => "nextjs,laravel");
+    expect(out.map((t) => t.name)).toEqual(["nextjs", "laravel"]);
+    expect(out[1].baseUrl).toBe("http://localhost:5110");
+    expect(out[1].inMemory).toBe(false);
+  });
+
+  it("django 注册后 selectedTargets 可解析（REQ-2026-046）", () => {
+    const out = selectedTargets(undefined, () => "nextjs,django");
+    expect(out.map((t) => t.name)).toEqual(["nextjs", "django"]);
+    expect(out[1].baseUrl).toBe("http://localhost:5113");
+    expect(out[1].inMemory).toBe(false);
   });
 });
 

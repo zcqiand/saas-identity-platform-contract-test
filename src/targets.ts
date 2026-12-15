@@ -25,6 +25,12 @@ export const TARGETS: Readonly<Record<string, Target>> = {
   fastapi: { name: "fastapi", baseUrl: "http://localhost:5107", inMemory: false },
   // go（REQ-2026-003）：saas 家族第 6 后端，conventions §6 X13 扩展槽；探针 GET /health
   go: { name: "go", baseUrl: "http://localhost:5111", inMemory: false },
+  // kotlin（REQ-2026-046 baseline CI 前置批注册；X09 扩展槽，families/saas.md 值表）
+  kotlin: { name: "kotlin", baseUrl: "http://localhost:5109", inMemory: false },
+  // laravel（REQ-2026-046 baseline CI 前置批注册；X10 扩展槽，families/saas.md 值表）
+  laravel: { name: "laravel", baseUrl: "http://localhost:5110", inMemory: false },
+  // django（REQ-2026-046 baseline CI 前置批注册；X17 扩展槽，families/saas.md 值表）
+  django: { name: "django", baseUrl: "http://localhost:5113", inMemory: false },
 };
 
 export class TargetError extends Error {}
