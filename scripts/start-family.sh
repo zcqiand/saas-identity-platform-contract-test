@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# scripts/start-family.sh — 本机一键起 5 后端 + live vitest + gate
+# scripts/start-family.sh — 本机一键起 7 后端 + live vitest + gate
 #
 # 用途: 在本机 (Git Bash / macOS / Linux) 模拟 .github/workflows/ci.yml 的核心步骤,
 # 跑通 contract-test 完整 live 验证。
 #
 # 前提 (CI runner 自动满足, 本机要手动确保):
-#   1. 5 sibling 仓已在 ../saas-identity-platform-{shared,aspnetcore,springboot,nextjs,rails}/
+#   1. 8 sibling 仓已在 ../saas-identity-platform-{shared,aspnetcore,springboot,nextjs,
+#      rails,fastapi,go,django}/
 #      (suite 作为 multi-repo-family 用 gitlink 挂载, 本仓库目录下 output/ 自带)
-#   2. 各后端 .env.local 指向 PG (本机走 Tailscale 100.79.128.25:5432, 远程节点)
-#   3. dotnet 8 SDK + JDK 21 + Maven + Node 24 已装
-#   4. 4 端口 5104/5105/5101/5106 空闲（2026-09-02 端口分段 §6；5100 msw 已退役；
-#      5106 rails X06 槽位）
+#   2. 各后端 .env.local 指向 PG (本机 127.0.0.1:54321, 2026-10-12 人裁切换)
+#   3. dotnet 8 SDK + JDK 21 + Maven + Node 24 + Go 1.27 + 全局 python(uvicorn/django 依赖) 已装
+#   4. 7 端口 5101/5104/5105/5106/5107/5111/5113 空闲（2026-09-02 端口分段 §6；
+#      5100 msw 已退役；5107 fastapi X07 / 5111 go X13 / 5113 django X17 槽位）
 #
 # 与 ci.yml 区别:
 #   - 不 git clone (本机 sibling 已在)
@@ -40,13 +41,16 @@ ASPNETCORE_DIR="$SUITE_ROOT/output/saas-identity-platform-aspnetcore"
 SPRINGBOOT_DIR="$SUITE_ROOT/output/saas-identity-platform-springboot"
 NEXTJS_DIR="$SUITE_ROOT/output/saas-identity-platform-nextjs"
 RAILS_DIR="$SUITE_ROOT/output/saas-identity-platform-rails"
+FASTAPI_DIR="$SUITE_ROOT/output/saas-identity-platform-fastapi"
+GO_DIR="$SUITE_ROOT/output/saas-identity-platform-go"
+DJANGO_DIR="$SUITE_ROOT/output/saas-identity-platform-django"
 
 mkdir -p "$CT_ROOT/.runtime-logs"
 
 # === 1. 前置检查 ===
 echo "=== [1/6] 工具链 + sibling 仓 + 端口 ==="
 missing_tools=()
-for t in node npm dotnet mvn java python curl ruby bundle; do
+for t in node npm dotnet mvn java python curl ruby bundle go; do
   if ! command -v "$t" >/dev/null 2>&1; then
     missing_tools+=("$t")
   fi
@@ -57,7 +61,7 @@ if [ ${#missing_tools[@]} -gt 0 ]; then
 fi
 
 missing_repos=()
-for d in "$SHARED_DIR" "$ASPNETCORE_DIR" "$SPRINGBOOT_DIR" "$NEXTJS_DIR" "$RAILS_DIR"; do
+for d in "$SHARED_DIR" "$ASPNETCORE_DIR" "$SPRINGBOOT_DIR" "$NEXTJS_DIR" "$RAILS_DIR" "$FASTAPI_DIR" "$GO_DIR" "$DJANGO_DIR"; do
   if [ ! -d "$d" ]; then
     missing_repos+=("$d")
   fi
@@ -67,7 +71,7 @@ if [ ${#missing_repos[@]} -gt 0 ]; then
   echo "  suite 用 gitlink 挂载, 仓应该在 $SUITE_ROOT/output/saas-identity-platform-*/" >&2
   exit 2
 fi
-echo "  ✓ 6 sibling 仓齐全 + 9 工具齐"
+echo "  ✓ 9 sibling 仓齐全 + 10 工具齐"
 
 # 端口 preflight: 被老 node/dotnet 进程占着就 kill (上次跑没清的残留)。
 # 只杀匹配已知后端进程名的进程 (next-server / Saas.Identity.AspNetCore /
@@ -79,13 +83,13 @@ echo "  ✓ 6 sibling 仓齐全 + 9 工具齐"
 #   2. 杀匹配已知后端进程名的残留进程 (pre-LISTENING 阶段, 例如 mvn spring-boot:run
 #      在 JPA entity manager fail 时 exit 但 mvn wrapper 还在, 或 nextjs 在 turbopack warmup)
 echo "  [1/2] 检查 4 端口 LISTENING 残留进程..."
-for p in 5104 5105 5101 5106; do
+for p in 5104 5105 5101 5106 5107 5111 5113; do
   pids=$(netstat -ano 2>/dev/null | awk -v port=":$p$" '$2 ~ port"$" && $4 == "LISTENING" {print $5}' | sort -u)
   for pid in $pids; do
     if [ -n "$pid" ] && [ "$pid" != "0" ]; then
       pname=$(powershell -NoProfile -Command "(Get-Process -Id $pid -ErrorAction SilentlyContinue).ProcessName" 2>/dev/null | tr -d '\r')
       case "$pname" in
-        node|java|ruby|SaaS.Identity.Host)
+        node|java|ruby|SaaS.Identity.Host|python|server)
               echo "    端口 :$p 被 $pid ($pname) 占用, taskkill /F"
               taskkill //F //PID "$pid" > /dev/null 2>&1 ;;
         *)    echo "    端口 :$p 被 $pid ($pname) 占用 — 不是已知后端, 不杀, 让用户决定";;
@@ -99,11 +103,14 @@ echo "  [2/2] 检查匹配后端进程名的残留进程 (pre-LISTENING 阶段).
 # spring-boot:run 启动时 mvn wrapper 是 java.exe — 杀所有匹配 SaaS.Identity / spring-boot / tsx / next dev 的 java/node 进程
 powershell -NoProfile -Command "
   Get-Process -ErrorAction SilentlyContinue | Where-Object {
-    \$_.ProcessName -in @('java', 'node', 'dotnet', 'ruby', 'SaaS.Identity.Host') -and
+    \$_.ProcessName -in @('java', 'node', 'dotnet', 'ruby', 'python', 'SaaS.Identity.Host') -and
     ((\$_.CommandLine -like '*spring-boot*') -or
      (\$_.CommandLine -like '*Saas.Identity.AspNetCore*') -or
      (\$_.CommandLine -like '*next dev*') -or
-     (\$_.CommandLine -like '*rails server*'))
+     (\$_.CommandLine -like '*rails server*') -or
+     (\$_.CommandLine -like '*uvicorn*') -or
+     (\$_.CommandLine -like '*manage.py runserver*') -or
+     (\$_.CommandLine -like '*saas-identity-platform-go*'))
   } | ForEach-Object {
     Write-Host \"    \$(\$_.ProcessName) PID=\$(\$_.Id) \$(\$_.CommandLine.Substring(0, [Math]::Min(80, \$_.CommandLine.Length)))\"
     Stop-Process -Id \$_.Id -Force -ErrorAction SilentlyContinue
@@ -115,14 +122,19 @@ echo "  ✓ 端口 preflight 完成"
 
 # === 2. 各后端 gen-shared (读 shared 仓 OpenAPI 生成自己的客户端代码) ===
 echo ""
-echo "=== [2/6] 各后端 gen-shared (nextjs + springboot + rails) ==="
+echo "=== [2/6] 各后端 gen-shared (nextjs + springboot + rails + fastapi + go + django) ==="
 # nextjs: npm run gen:shared — 读 ../saas-identity-platform-shared/generated/openapi/openapi.yaml
 # springboot: bash scripts/gen-shared.sh — TypeSpec codegen + flyway migrations
 # rails: bash scripts/gen-shared.sh — api_manifest.json 生成（route_parity_test 消费）
 # aspnetcore: NSwag 在 csproj build 时自动跑, 不需要单独 step
+# fastapi/go/django: bash scripts/gen-shared.sh — 生成区 regen 先删后写 + FATAL-on-drift 护栏
+#   （三仓生成区均已 commit 且 marker 未 stale，正常零 diff；FATAL = 真漂移，先修再跑）
 (cd "$NEXTJS_DIR" && npm run gen:shared 2>&1 | tail -3)
 (cd "$SPRINGBOOT_DIR" && bash scripts/gen-shared.sh 2>&1 | tail -5)
 (cd "$RAILS_DIR" && bash scripts/gen-shared.sh 2>&1 | tail -3)
+(cd "$FASTAPI_DIR" && bash scripts/gen-shared.sh 2>&1 | tail -3)
+(cd "$GO_DIR" && bash scripts/gen-shared.sh 2>&1 | tail -3)
+(cd "$DJANGO_DIR" && bash scripts/gen-shared.sh 2>&1 | tail -3)
 
 # === 2.5 迁移 + 种子（DB 3 后端共库 saas_dev） ===
 # live 不依赖库的存量状态：每次跑前 migrate（幂等）+ 重灌种子（TRUNCATE + 灌）。
@@ -158,7 +170,7 @@ console.log(r.rows[0].n);await c.end();})().catch(()=>{console.error('PG-UNREACH
 
 # === 3. 后台起 4 后端 ===
 echo ""
-echo "=== [3/6] 后台起 5 后端 ==="
+echo "=== [3/6] 后台起 7 后端 ==="
 PIDS=()
 
 # env 拆分策略:
@@ -188,6 +200,10 @@ NEXTJS_PORT=$(grep -E '^SERVER_PORT' "$NEXTJS_DIR/.env.example" 2>/dev/null | he
 : "${NEXTJS_PORT:=5101}"
 RAILS_PORT=$(grep -E '^SERVER_PORT' "$RAILS_DIR/.env.local" 2>/dev/null | head -1 | cut -d= -f2 || true)
 : "${RAILS_PORT:=5106}"
+FASTAPI_PORT=$(grep -E '^SERVER_PORT' "$FASTAPI_DIR/.env.local" 2>/dev/null | head -1 | cut -d= -f2 || true)
+: "${FASTAPI_PORT:=5107}"
+GO_PORT=5111
+DJANGO_PORT=5113
 
 # aspnetcore DATABASE_URL 兜底: appsettings.json 内嵌 Password=qiand68+++ 是占位,
 # 不一定匹配 PG 真密码。从 springboot .env.local 那里拿真值, 加 single quote 包
@@ -203,6 +219,29 @@ ASPNETCORE_PG_URL='Host=100.79.128.25;Port=5432;Database=saas_dev;Username=postg
 # 这里只补 COMMON_ENV（JWT_*/SAAS_* 镜像同值）+ SERVER_PORT 双保险。bin/rails server
 # 默认 RAILS_ENV=development；SECRET_KEY_BASE dev 值在 .env.local 已带。
 (cd "$RAILS_DIR"      && nohup env $COMMON_ENV SERVER_PORT="$RAILS_PORT"       bundle exec rails server                    >"$CT_ROOT/.runtime-logs/rails.log"      2>&1) & PIDS+=($!)
+
+# fastapi: settings fail-fast 无 dotenv —— set -a source .env.local 注入（PG 五件套 + JWT 三件套
+# + SERVER_PORT=5107，本机 127.0.0.1:54321/saas_dev）。Windows proactor 坑：uvicorn 须
+# loop='asyncio:SelectorEventLoop'（memory: uvicorn-windows-proactor-accept-crash，policy 已失效）。
+# python 钉 anaconda 全局解释器绝对路径（家族约定依赖装全局 python；裸 `python` 会落到
+# PATH 上另一个解释器 → ModuleNotFoundError: uvicorn，2026-12-22 实付）。
+PY_EXE="${PY_EXE:-/c/ProgramData/anaconda3/python.exe}"
+(cd "$FASTAPI_DIR" && set -a && . ./.env.local && set +a && \
+  nohup env PYTHONPATH="$FASTAPI_DIR/src" SERVER_PORT="$FASTAPI_PORT" \
+  "$PY_EXE" -X utf8 -c "import os, uvicorn; uvicorn.run('saas_identity_platform_fastapi.app:app', host='127.0.0.1', port=int(os.environ['SERVER_PORT']), loop='asyncio:SelectorEventLoop')" \
+  >"$CT_ROOT/.runtime-logs/fastapi.log" 2>&1) & PIDS+=($!)
+
+# go: 无 dotenv —— 全 inline env。JWT_*/SAAS_CORS_* 复用 COMMON_ENV（家族同值）；
+# DATABASE_URL 继承 step 2.5 导出的 postgresql://…@127.0.0.1:54321/saas_dev（PG 五件套同源）。
+(cd "$GO_DIR" && nohup env $COMMON_ENV SERVER_PORT="$GO_PORT" \
+  go run ./cmd/server >"$CT_ROOT/.runtime-logs/go.log" 2>&1) & PIDS+=($!)
+
+# django: settings fail-fast 无 dotenv —— set -a source .env.local 注入
+# （DJANGO_SECRET_KEY/ALLOWED_HOSTS/DATABASE_URL/JWT 三件套）。runserver 读 DB-First 家族库，
+# 不 migrate（schema SSOT=shared migrations，禁 django 侧建表）。python 钉 anaconda 全局同 fastapi。
+(cd "$DJANGO_DIR" && set -a && . ./.env.local && set +a && \
+  nohup "$PY_EXE" -X utf8 manage.py runserver "127.0.0.1:$DJANGO_PORT" --noreload \
+  >"$CT_ROOT/.runtime-logs/django.log" 2>&1) & PIDS+=($!)
 
 # nextjs 仓已实现 health endpoint (app/api/health/route.ts, 根 app/ 非 src/app/)。
 # 保留存在性检测兜底: nextjs 仓若挪走 route.ts 自动跳过。NEXT_SKIP=1 强制跳过。
@@ -222,13 +261,22 @@ cleanup() {
   pkill -f tsx                      2>/dev/null || true
   pkill -f "rails server"           2>/dev/null || true
   pkill -f puma                     2>/dev/null || true
+  pkill -f uvicorn                  2>/dev/null || true
+  pkill -f "manage.py runserver"    2>/dev/null || true
+  # go run 的子进程是临时编译二进制（%TEMP%\go-build*\server.exe），pkill 匹配不到 ——
+  # 按端口清：7 个家族槽位上还在 LISTEN 的一律强杀（本脚本专用上下文，preflight 同款口径）。
+  powershell -NoProfile -Command "
+    foreach (\$p in 5101,5104,5105,5106,5107,5111,5113) {
+      Get-NetTCPConnection -LocalPort \$p -State Listen -ErrorAction SilentlyContinue |
+        ForEach-Object { Stop-Process -Id \$_.OwningProcess -Force -ErrorAction SilentlyContinue }
+    }" > /dev/null 2>&1 || true
   sleep 2
 }
 trap cleanup EXIT INT TERM
 
 # === 4. healthcheck (90s 串行, 与 ci.yml 同) ===
 echo ""
-echo "=== [4/6] healthcheck 4 后端 (90s 串行) ==="
+echo "=== [4/6] healthcheck 7 后端 (90s 串行) ==="
 healthcheck() {
   local name=$1 url=$2
   for i in $(seq 1 90); do
@@ -250,13 +298,16 @@ if [ "$NEXTJS_ACTIVE" = "true" ]; then
   healthcheck nextjs     "http://localhost:5101/api/health"
 fi
 healthcheck rails      "http://localhost:5106/health"
+healthcheck fastapi    "http://localhost:5107/health"
+healthcheck go         "http://localhost:5111/health"
+healthcheck django     "http://localhost:5113/health"
 
 # === 5. live vitest ===
 echo ""
 echo "=== [5/6] live vitest ==="
-CONTRACT_TARGETS="aspnetcore,springboot,rails"
+CONTRACT_TARGETS="aspnetcore,springboot,rails,fastapi,go,django"
 if [ "$NEXTJS_ACTIVE" = "true" ]; then
-  CONTRACT_TARGETS="nextjs,aspnetcore,springboot,rails"
+  CONTRACT_TARGETS="nextjs,aspnetcore,springboot,rails,fastapi,go,django"
 fi
 echo "  CONTRACT_TARGETS=$CONTRACT_TARGETS"
 # vitest 失败不中断 — contract-test 的目的是发现契约分叉, vitest failed 是结果不是故障。
@@ -264,7 +315,9 @@ echo "  CONTRACT_TARGETS=$CONTRACT_TARGETS"
 set +e
 (
   cd "$CT_ROOT" && \
-  CONTRACT_TARGETS="$CONTRACT_TARGETS" TRACE_MAP=1 npx --no vitest run
+  CONTRACT_TARGETS="$CONTRACT_TARGETS" TRACE_MAP=1 \
+  CONTRACT_CLEANUP_PG_URL="postgresql://${PG_USER}:${PG_PASSWORD}@${PG_HOST}:${PG_PORT}/${PG_DATABASE}" \
+  npx --no vitest run
 )
 VITEST_EXIT=$?
 set -e

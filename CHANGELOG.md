@@ -4,6 +4,28 @@
 
 ## [Unreleased]
 
+- feat(ct): **CONTRACT_TARGETS 七目标对齐 + start-family.sh 七后端一键（2026-12-22 人裁）**：
+  「saasp CT 的 trace_env 要么跟 lab 一样的后端，要么就一个 nextjs 基准」——裁定取前者
+  （lab 口径=已注册后端全量；nextjs 单基准不成立：比对基准无对照组，四方比对面空转）。
+  ①stack.json trace_env `CONTRACT_TARGETS` `aspnetcore,springboot,nextjs,rails` →
+  `nextjs,aspnetcore,springboot,rails,fastapi,go,django`（人手改，rails 注册先例 529ea1c
+  同形；fastapi 5107/go 5111/django 5113 三仓 targets.ts 注册面 REQ-2026-046 批已在）；
+  ②scripts/start-family.sh 5 后端 → 7 后端：fastapi（anaconda python 绝对路径 +
+  uvicorn SelectorEventLoop 守卫 + set -a source .env.local）、go（inline env + go run
+  ./cmd/server，DATABASE_URL 继承 step 2.5 PG 五件套）、django（anaconda python +
+  runserver --noreload，DB-First 不 migrate）三块起服 + gen-shared 三行 + healthcheck
+  三行 + 端口 preflight/cleanup 扩 5107/5111/5113（cleanup 增按端口清 go 临时二进制）；
+  ③vitest 步补 `CONTRACT_CLEANUP_PG_URL`（ADR-0057 fail-fast 键，本地起服配方自足）；
+  ④python 钉 anaconda 全局解释器绝对路径（裸 `python` 落 PATH 另一解释器 →
+  ModuleNotFoundError: uvicorn，2026-12-22 实付）。
+  **首航收官：7 后端（本机 PG 127.0.0.1:54321/saas_dev 共库）live 收敛 329/329 全绿，
+  mode=live、298 non-inert、71 fn ID；fastapi/go/django 首过比对面零真分叉。**
+  首航二红皆假红：缺 CONTRACT_CLEANUP_PG_URL（上③）；I10 members 比对红=5101 nextjs
+  活体 NODE_ENV=test 污染连 saas_test（杀进程干净重启即愈，指纹入 nextjs-ledger 变体二）。
+  兄弟仓同步清单：lab-management-system-contract-test（trace_env 7 目标已先行；
+  start-family.sh 同批扩块候选另批——lab 侧起服配方在 conventions doc）。
+  suite 侧同批：docs/conventions/contract-test-run-live.md saasp 满档口径更新。
+
 - feat(ct): **靶面补 kotlin:5109/laravel:5110/django:5113 注册（2026-12-15，REQ-2026-046 baseline CI 前置批 Task 4）**：①`src/targets.ts` TARGETS 照现有条目完整形状（saas 条目带 `inMemory: false`）补 `kotlin`（X09 扩展槽，http://localhost:5109）、`laravel`（X10 扩展槽，http://localhost:5110）、`django`（X17 扩展槽，http://localhost:5113），端口引 families/saas.md 值表——仅注册声明面，CI job 声明 `CONTRACT_TARGETS` 含对应名字时才真打（本批不动 stack.json/ci.yml 声明面，行为零变化）；②`tests/compare.test.ts` 端口表断言扩「九个目标」（keys 排序清单 + `:5109`/`:5110`/`:5113` 断言）+ selectedTargets readEnv 注入新 3 例（`CONTRACT_TARGETS=nextjs,kotlin`/`nextjs,laravel`/`nextjs,django`，声明含基准 nextjs，断言返回 baseUrl 精确值 + inMemory=false）。验证链：TDD 红绿（红 4 例=kotlin/laravel/django unknown-name TargetError ×3 + 端口表清单缺名 ×1 → 实现 → 20/20 绿）+ 全套件单测 92 过/93 skip + tsc exit 0。兄弟仓同步清单：lab-management-system-contract-test（Task 3 同形状已先行落地 8b9d63b，各自端口值）。
 - feat(ct): 比对基准钉死 nextjs——oracle 按名选择+声明缺基准 fail-fast
   （REQ-2026-046，2026-12-15 人裁；lab-management-system-contract-test 同 REQ
