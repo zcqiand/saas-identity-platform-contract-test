@@ -1,20 +1,22 @@
 {
-  "current_task": "tenant 两态收敛批收官（2026-12-05，ADR-0057，commit d7459e0）",
+  "current_task": "CONTRACT_TARGETS 七目标对齐批收官（2026-12-22 人裁，commit 6d40ea9）",
   "done": [
-    "d7459e0：tests/admin-tenants.test.ts 新增 I63 种子锚两态绝对断言（acme=active / initech=suspended 逐 target，不走 compareBodies）——「一致地错也绿」盲区钉面；CT gate exit 0；live 双靶 CONTRACT_TARGETS=springboot,nextjs 15/15 含 I63 全绿",
-    "红证裁定（在册）：后端修复波先于断言落盘，rails/nextjs dev 热重载即时吃修复，先红于未修后端不可复制——按 plan 预案以全仓修齐+重浇后 live 绿为条件；出红区 --force 人批",
-    "收官复验（人批三件落袋）：--force 出红区后，四靶 live trace 重生 256/256 全绿含 I63 全靶；CT 全门 L0-L5 exit 0。途中拔掉一根三天老伪影：5101 nextjs 陈旧进程指 saas_test 致比对假分歧（alice2@acme.io 定位），已杀+新起（saas_dev）——指纹入 memory contract-test-engineering-fingerprints；CT 写测试漏 sys_user 行（40+/轮）同批定性挂账（根修=teardown 补用户行删除）",
-    "终审 fable 双 PASS 零 Critical/Important；Minor M1 deferred：I63 pageSize=100 首屏窗口×数据累积假红候选，另批改 tenantKey 精查或放大 pageSize"
+    "6d40ea9：stack.json trace_env CONTRACT_TARGETS 七目标（nextjs,aspnetcore,springboot,rails,fastapi,go,django，人手改——hook 拦 Edit，rails 注册先例 529ea1c 同形）+ start-family.sh 5→7 后端（fastapi/go/django 起服+gen-shared+healthcheck+cleanup 扩 5107/5111/5113）+ vitest 步补 CONTRACT_CLEANUP_PG_URL + python 钉 anaconda 绝对路径",
+    "首航：7 后端共库 saas_dev（127.0.0.1:54321）live 收敛 329/329 全绿 mode=live，298 non-inert、71 fn ID；fastapi/go/django 首过比对面零真分叉",
+    "CT 门 L0-L5 exit 0，trace.json 7 目标 live 终态（gitignore 不入库）；suite 8a7e0a5 落 conventions 满档口径 + gitlink + 台账；7 后端活体已全清（7 端口净）",
+    "首航二红皆假红销案：缺 CONTRACT_CLEANUP_PG_URL（start-family 已补）；I10 members 比对红=5101 nextjs 活体 NODE_ENV=test+saas_test 污染（杀进程干净重启即愈，指纹入 nextjs-ledger 变体二）"
   ],
-  "next": "挂账：I63 分页假红候选另批；CT L2 私生端点/marker 陈旧预存红人批项在册；本批出红区 --force 人批（与人批三件合并问人）",
-  " --force 人批待批": "ignored",
+  "next": "兄弟仓 lab-management-system-contract-test 侧 7 后端全档 live 链（trace_env 7 目标已先行声明；rails .env 就绪，go/django 需 inline env DATABASE_URL 指 lab_dev；跑法照 conventions doc saasp 满档配方）；start-family.sh 同批扩块候选另批",
   "open_questions": [
-    "CT phase --to green --force 人批（红证不可复制，live 15/15 已目击）"
+    "push 由人裁（6d40ea9 未推）",
+    "lab CT 7 后端全档 live 链批未跑（lab 侧本次只动 saasp）"
   ],
   "dont": [
-    "live 验证必须显式 CONTRACT_TARGETS=… npx vitest run——gate L4 不注入该 env，空靶全 skip 假绿（I63 批实锤，memory contract-test-engineering-fingerprints）",
-    "后端 dev server（rails/nextjs）热重载——先修后端后写 CT 红测时红证拿不到；先 CT 红测后修后端才有红证",
-    "CT L5 自 replay 覆写 trace.json（gate-ops-ledger 在册）"
+    "live 验证必须显式 CONTRACT_TARGETS=… + CONTRACT_CLEANUP_PG_URL=postgresql://postgres:postgres@127.0.0.1:54321/saas_dev npx --no vitest run",
+    "python 家族起服裸 python 会落错解释器——钉 /c/ProgramData/anaconda3/python.exe -X utf8",
+    "「探活绿+登录绿+数据形状怪」= 先疑活体连错库（NODE_ENV=test 污染族），psutil 查进程 env 30 秒定性",
+    "CT L5 自 replay 覆写 trace.json——stack.json 改后必须先改再跑 gate，别倒序",
+    "fastapi/uvicorn Windows 起服必须 SelectorEventLoop；django/fastapi settings fail-fast 无 dotenv，起服前 set -a source .env.local"
   ],
   "active_branch": "master"
 }
